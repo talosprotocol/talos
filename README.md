@@ -100,7 +100,7 @@ graph TB
 
 ### Core Components & Official Ecosystem Repositories
 
-- **[`talosprotocol/a2a`](https://github.com/talosprotocol/a2a)**: Protocol-pure, universal Agent-to-Agent v1 communication standard and execution engine. Supports In-Memory (<5ms edge) and Temporal distributed workflow runners, multimodal messages (Text, Opus Audio, Video Keyframes), and JSON-RPC 2.0 streaming.
+- **[`talosprotocol/a2a`](https://github.com/talosprotocol/a2a)**: Protocol-pure, universal Agent-to-Agent v1 communication standard and execution engine. Supports in-memory and Temporal distributed workflow runners, multimodal messages (Text, Opus Audio, Video Keyframes), and JSON-RPC 2.0 streaming.
 - **[`talosprotocol/talos-a2a`](https://github.com/talosprotocol/talos-a2a)**: Cryptographic zero-trust security extension for A2A. Provides W3C Ed25519 DIDs (`did:talos:agent:...`), forward-secret ChaCha20-Poly1305 AEAD channels, capability delegation tokens, and domain-separated SHA-256 Merkle audit receipts.
 - **`contracts`**: JSON Schemas for identity, capabilities, A2A v1, and audit.
 - **`core`**: Rust implementation of cryptographic primitives (PyO3 bindings).
@@ -118,21 +118,37 @@ Talos exposes standard-first Agent-to-Agent communication decoupled from executi
 - **Discovery**: W3C Agent Card at `/.well-known/agent.json` with embedded `Ed25519Signature2020` cryptographic proofs.
 - **RPC Surface**: JSON-RPC 2.0 `/rpc` with canonical methods (`tasks/send`, `tasks/get`, `tasks/cancel`, `tasks/list`).
 - **Dual Execution Runners**:
-  - `InMemoryTaskRunner`: Sub-5ms edge execution on asyncio queues for single-node bots (e.g. Raspberry Pi 5).
+  - `InMemoryTaskRunner`: Local execution on asyncio queues for single-node bots (e.g. Raspberry Pi 5).
   - `TemporalTaskRunner`: Durable cross-node workflow execution with automatic retries and saga compensations.
 - **Multimodal Payload Engine**: First-class support for `TextPart`, `AudioPart` (raw PCM / Opus chunks with `AudioStreamBuffer`), and `VideoPart` (spatial bounding-box artifacts).
 
-```python
-# 3-line quickstart with talosprotocol/a2a
-from a2a.models.message import Message
-from a2a.runners.in_memory import InMemoryTaskRunner
+Use Python 3.11 with the reviewed A2A revision. Install it in a fresh virtual environment with the following command.
 
-runner = InMemoryTaskRunner()
-task, reply = await runner.execute_immediate(
-    Message.from_text("Analyze telemetry anomaly", role="user"),
-    handler=my_agent_handler
-)
-print("Task State:", task.status.state, "| Reply:", reply.get_text())
+```sh
+python -m pip install git+https://github.com/talosprotocol/a2a.git@a87fdda60d1577fba39ffa32ef191cd2a6d4c3e0
+```
+
+Run this example as a Python script. The local handler returns a fixed demonstration response without contacting a model or a remote agent.
+
+```python
+import asyncio
+from a2a import InMemoryTaskRunner, Message
+
+async def handler(task, emit_status, check_cancelled):
+    return "Telemetry analyzed", []
+
+async def main():
+    runner = InMemoryTaskRunner()
+    task, reply = await runner.execute_immediate(
+        context_id="demo",
+        message=Message.from_text("Analyze telemetry anomaly"),
+        handler=handler
+    )
+    print(task.status.state.value)
+    print(reply.get_text())
+
+if __name__ == "__main__":
+    asyncio.run(main())
 ```
 
 ### 4.2 Production Hardening (Phase 11)
@@ -146,7 +162,7 @@ The AI Gateway implements enterprise-grade reliability features:
 
 ### 4.3 Multi-Region & High Availability (Phase 12)
 
-The runtime layer supports read/write database splitting with circuit-breaker failover, ensuring sub-5ms latency across geographic regions.
+Multi-region operation is experimental. Validate database failover and replication lag on the selected topology before relying on this profile. Record end-to-end latency, spending reconciliation, authorization decisions and evidence continuity through region loss and restoration. Local runner timings cannot establish cross-region latency.
 
 ---
 
