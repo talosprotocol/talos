@@ -23,6 +23,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     && rm -rf /var/lib/apt/lists/*
 
+# Copy editable paths
+COPY services/mcp-connector/pyproject.toml services/mcp-connector/
+COPY services/mcp-connector/src/ services/mcp-connector/src/
+
 # Install python dependencies to a temporary location
 COPY requirements.txt .
 RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
