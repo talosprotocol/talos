@@ -64,8 +64,8 @@ jobs:
             VERSION=${{ env.VERSION }}
             BUILD_TIME=${{ steps.meta.outputs.build_time }}
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=talos-gateway
+          cache-to: type=gha,scope=talos-gateway,mode=max,ignore-error=true
 
       - name: Build Audit
         uses: docker/build-push-action@v5
@@ -78,8 +78,8 @@ jobs:
             VERSION=${{ env.VERSION }}
             BUILD_TIME=${{ steps.meta.outputs.build_time }}
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=talos-audit-service
+          cache-to: type=gha,scope=talos-audit-service,mode=max,ignore-error=true
 
       - name: Build MCP Connector
         uses: docker/build-push-action@v5
@@ -92,8 +92,8 @@ jobs:
             VERSION=${{ env.VERSION }}
             BUILD_TIME=${{ steps.meta.outputs.build_time }}
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=talos-mcp-connector
+          cache-to: type=gha,scope=talos-mcp-connector,mode=max,ignore-error=true
 
       - name: Build Dashboard
         uses: docker/build-push-action@v5
@@ -106,8 +106,8 @@ jobs:
             VERSION=${{ env.VERSION }}
             BUILD_TIME=${{ steps.meta.outputs.build_time }}
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=talos-dashboard
+          cache-to: type=gha,scope=talos-dashboard,mode=max,ignore-error=true
 
       - name: Save images
         run: |
@@ -198,7 +198,7 @@ jobs:
       - name: Verify Kind image inventory
         run: |
           python3 -m pip install pytest
-          python3 -m pytest -q -o addopts="" tests/test_kind_images.py
+          python3 -m pytest -q -o addopts="" tests/test_kind_images.py tests/test_image_scanner.py
 
       - name: Build remaining Kind workloads
         run: |
@@ -207,7 +207,7 @@ jobs:
           docker build -t talos-ingress:$VERSION -f docker/Dockerfile.ingress .
           docker build -t talos-aiops:$VERSION services/aiops/api
           docker build -t talos-chat-agent:$VERSION services/ai-chat-agent/api
-          docker build -t talos-ucp-connector:$VERSION services/ucp-connector
+          docker build -t talos-ucp-connector:$VERSION -f services/ucp-connector/Dockerfile.compose .
 
       - name: Load images into kind
         run: |
