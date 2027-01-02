@@ -9,6 +9,7 @@ The registry server:
 """
 
 import asyncio
+from http import HTTPStatus
 import json
 import logging
 import time
@@ -236,7 +237,9 @@ class RegistryServer:
                     path = getattr(arg2, "path", None)
 
             if path == "/healthz":
-                return (200, [], b"OK\n")
+                if isinstance(arg1, str):
+                    return (HTTPStatus.OK, [], b"OK\n")
+                return arg1.respond(HTTPStatus.OK, "OK\n")
             
             return None
         except Exception as e:

@@ -79,3 +79,24 @@ jobs:
           elif [ -d "tests" ]; then
             pytest tests/ || echo "Python tests skipped"
           fi
+
+  a2a-quickstart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install pytest
+          pip install git+https://github.com/talosprotocol/a2a.git@a87fdda60d1577fba39ffa32ef191cd2a6d4c3e0
+
+      - name: Run tests
+        run: |
+          python -m pytest -q tests/test_readme_quickstart.py

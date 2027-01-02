@@ -90,7 +90,6 @@ KNOWN_COMPONENTS = [
     "services/terminal-adapter",
     "services/configuration",
     "site/dashboard",
-    "site/configuration-dashboard",
     "site/marketing",
     "tools/talos-tui",
     "tools/setup-helper",
@@ -124,7 +123,6 @@ COMPONENT_ROLES = {
     "services/terminal-adapter": "Structured terminal MCP adapter",
     "services/configuration": "Configuration validation, draft, publish, and export service",
     "site/dashboard": "Operator dashboard and BFF proxy",
-    "site/configuration-dashboard": "Deprecated configuration dashboard",
     "site/marketing": "Public marketing site",
     "tools/talos-tui": "Terminal operator UI",
     "tools/setup-helper": "Local setup helper",
@@ -691,7 +689,6 @@ def build_edges(components: dict[str, Component]) -> list[dict[str, str]]:
     add("site/dashboard", "services/ai-chat-agent", "example-proxy")
     add("site/dashboard", "services/aiops", "example-proxy")
     add("site/dashboard", "services/configuration", "configuration-proxy")
-    add("site/configuration-dashboard", "services/configuration", "configuration-ui")
     add("tools/talos-tui", "services/ai-gateway", "operator-api")
     add("tools/talos-tui", "services/audit", "audit-reader")
     add("services/ucp-connector", "sdks/python", "uses-sdk-primitives")
