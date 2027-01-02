@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-bases:
+resources:
 - ../../base
 
 namespace: talos-system
@@ -18,5 +18,60 @@ secretGenerator:
   literals:
   - database-url=postgresql://talos:talos@postgres:5432/talos
 
-# Image tags set by CI or manually via:
-# kustomize edit set image talos-gateway=talos-gateway:<sha>
+patches:
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-ai-gateway
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: ai-gateway
+            command:
+            - uvicorn
+            - app.main:app
+            - --host=0.0.0.0
+            - --port=8001
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-aiops
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: aiops
+            command:
+            - uvicorn
+            - src.main:app
+            - --host=0.0.0.0
+            - --port=8004
+            livenessProbe:
+              httpGet:
+                path: /health
+                port: 8004
+            readinessProbe:
+              httpGet:
+                path: /health
+                port: 8004
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-chat-agent
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: chat-agent
+            command:
+            - uvicorn
+            - src.main:app
+            - --host=0.0.0.0
+            - --port=8090

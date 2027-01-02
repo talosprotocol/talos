@@ -195,12 +195,32 @@ jobs:
           cluster_name: talos-test
           config: deploy/k8s/kind-config.yaml
 
+      - name: Verify Kind image inventory
+        run: |
+          python3 -m pip install pytest
+          python3 -m pytest -q -o addopts="" tests/test_kind_images.py
+
+      - name: Build remaining Kind workloads
+        run: |
+          docker build -t talos-ai-gateway:$VERSION -f services/ai-gateway/Dockerfile .
+          docker build -t talos-configuration-service:$VERSION -f services/configuration/Dockerfile .
+          docker build -t talos-ingress:$VERSION -f docker/Dockerfile.ingress .
+          docker build -t talos-aiops:$VERSION services/aiops/api
+          docker build -t talos-chat-agent:$VERSION services/ai-chat-agent/api
+          docker build -t talos-ucp-connector:$VERSION services/ucp-connector
+
       - name: Load images into kind
         run: |
-          kind load docker-image talos-gateway:${{ env.VERSION }} --name talos-test
-          kind load docker-image talos-audit-service:${{ env.VERSION }} --name talos-test
-          kind load docker-image talos-mcp-connector:${{ env.VERSION }} --name talos-test
-          kind load docker-image talos-dashboard:${{ env.VERSION }} --name talos-test
+          kind load docker-image talos-gateway:$VERSION --name talos-test
+          kind load docker-image talos-audit-service:$VERSION --name talos-test
+          kind load docker-image talos-mcp-connector:$VERSION --name talos-test
+          kind load docker-image talos-dashboard:$VERSION --name talos-test
+          kind load docker-image talos-ai-gateway:$VERSION --name talos-test
+          kind load docker-image talos-configuration-service:$VERSION --name talos-test
+          kind load docker-image talos-ingress:$VERSION --name talos-test
+          kind load docker-image talos-aiops:$VERSION --name talos-test
+          kind load docker-image talos-chat-agent:$VERSION --name talos-test
+          kind load docker-image talos-ucp-connector:$VERSION --name talos-test
 
       - name: Install ingress-nginx
         run: |
@@ -221,16 +241,36 @@ jobs:
         run: |
           cd deploy/k8s/overlays/kind
           kustomize edit set image \
-            talos-gateway=talos-gateway:${{ env.VERSION }} \
-            talos-audit-service=talos-audit-service:${{ env.VERSION }} \
-            talos-mcp-connector=talos-mcp-connector:${{ env.VERSION }} \
-            talos-dashboard=talos-dashboard:${{ env.VERSION }}
+            ghcr.io/talosprotocol/talos-audit-service=talos-audit-service:$VERSION \
+            ghcr.io/talosprotocol/talos-mcp-connector=talos-mcp-connector:$VERSION \
+            ghcr.io/talosprotocol/talos-dashboard=talos-dashboard:$VERSION \
+            ghcr.io/talosprotocol/talos-ai-gateway=talos-ai-gateway:$VERSION \
+            ghcr.io/talosprotocol/talos-configuration-service=talos-configuration-service:$VERSION \
+            ghcr.io/talosprotocol/talos-ingress=talos-ingress:$VERSION \
+            ghcr.io/talosprotocol/talos-aiops=talos-aiops:$VERSION \
+            talos-chat-agent=talos-chat-agent:$VERSION \
+            ghcr.io/talosprotocol/talos-ucp-connector=talos-ucp-connector:$VERSION
           kubectl apply -k .
 
-      - name: Wait for migrations
+      - name: Create short-lived dashboard fixtures in the Kind cluster
         run: |
-          kubectl wait --for=condition=complete \
-            job/gateway-migrations-v1 -n talos-system --timeout=120s || true
+          umask 077
+          fixtures=$(mktemp -d)
+          trap 'rm -rf "$fixtures"' EXIT
+          for key in auth-secret auth-admin-secret auth-cookie-hmac-secret admin-password; do
+            openssl rand -hex 32 | tr -d '\n' > "$fixtures/$key"
+          done
+          kubectl get secret talos-secrets -n talos-system -o jsonpath='{.data.database-url}' |
+            base64 --decode > "$fixtures/database-url"
+          test -s "$fixtures/database-url"
+          kubectl create secret generic talos-dashboard-secrets -n talos-system --from-file="$fixtures"
+
+      - name: Wait for migrations in this overlay
+        run: |
+          jobs=$(kubectl get jobs -n talos-system -o name)
+          for job in $jobs; do
+            kubectl wait --for=condition=complete "$job" -n talos-system --timeout=120s
+          done
 
       - name: Wait for pods
         run: |
@@ -249,8 +289,8 @@ jobs:
           curl -f -H 'Host: talos.local' http://localhost:8080/
 
           # Gateway health + readiness
-          curl -f -H 'Host: talos.local' http://localhost:8080/api/healthz
-          curl -f -H 'Host: talos.local' http://localhost:8080/api/readyz
+          curl -f -H 'Host: talos.local' http://localhost:8080/api/health/live
+          curl -f -H 'Host: talos.local' http://localhost:8080/api/health/ready
           curl -f -H 'Host: talos.local' http://localhost:8080/api/version | jq -e '.git_sha'
 
           # Audit health
@@ -271,6 +311,7 @@ jobs:
         if: failure()
         run: |
           kubectl get pods -n talos-system
+          kubectl get events -n talos-system --sort-by=.lastTimestamp | tail -40
           kubectl get pods -n ingress-nginx || true
           kubectl describe pod -n ingress-nginx -l app.kubernetes.io/component=controller || true
           kubectl get jobs -n ingress-nginx || true
