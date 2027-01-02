@@ -62,37 +62,28 @@ jobs:
           cd contracts/typescript
           npm install
           npm run build
-          npm link
+
+      - name: Check submodule inventory
+        run: |
+          python3 -m pip install pytest
+          python3 -m pytest -q -o addopts="" tests/test_submodule_inventory.py
+
+      - name: Check integrated configuration page
+        working-directory: site/dashboard
+        run: test -f 'src/app/(shell)/configuration/page.tsx'
 
       - name: Install dependencies
-        run: |
-          cd site/configuration-dashboard
-          npm link @talosprotocol/contracts || echo "Link failed, trying install"
-          npm install
+        working-directory: site/dashboard
+        run: npm ci
 
       - name: Type check
-        continue-on-error: true
-        run: |
-          cd site/configuration-dashboard
-          npm run typecheck || echo "Typecheck skipped or completed with errors"
+        working-directory: site/dashboard
+        run: npm run typecheck
 
       - name: Lint
-        continue-on-error: true
-        run: |
-          cd site/configuration-dashboard
-          npm run lint || echo "Linting skipped or completed with errors"
-
-      - name: Link contracts package
-        run: |
-          cd contracts/typescript
-          sudo npm link
-
-      - name: Link contracts in dashboard
-        run: |
-          cd site/configuration-dashboard
-          sudo npm link @talosprotocol/contracts
+        working-directory: site/dashboard
+        run: npm run lint
 
       - name: Build
-        run: |
-          cd site/configuration-dashboard
-          npm run build
+        working-directory: site/dashboard
+        run: npm run build
