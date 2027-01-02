@@ -323,22 +323,6 @@ SUBMODULE_CONTEXT: dict[str, ModuleContext] = {
             "Uses BFF routes and enforces allowlisted proxy patterns."
         ),
     },
-    "site/configuration-dashboard": {
-        "current_state": (
-            "Configuration dashboard that relies on a BFF service for safe scaling. "
-            "Focus includes templates and visual builders and fixing proxy "
-            "routing and header forwarding issues."
-        ),
-        "expected_state": (
-            "Production-grade configuration editing with schema validation, "
-            "safe publish workflows, and redacted exports. "
-            "Strict boundaries where the browser calls only dashboard APIs."
-        ),
-        "behavior": (
-            "Web UI for editing and publishing configurations. "
-            "Integrates with configuration BFF and validates changes against schemas."
-        ),
-    },
     "site/marketing": {
         "current_state": (
             "Marketing site content and assets. Primary goal is clarity and accurate "

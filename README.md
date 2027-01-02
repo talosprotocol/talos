@@ -200,7 +200,7 @@ talos-server --help
 | Config Service  | 8003 | Configuration Control Plane      |
 | MCP Connector   | 8082 | MCP Protocol Bridge              |
 | Terminal Adapter| 8083 | Secure Terminal Management       |
-| Dashboard       | 3000 | Admin UI Control Plane           |
+| Dashboard       | 3000 | Admin UI Control Plane, including configuration at /configuration in `site/dashboard` |
 
 📖 **Full Documentation**: [Documentation](https://github.com/talosprotocol/talos-docs) | [Deployment Guide](https://github.com/talosprotocol/talos-docs/blob/main/guides/deployment.md)
 

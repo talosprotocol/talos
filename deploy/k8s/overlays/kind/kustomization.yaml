@@ -1,8 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-bases:
+resources:
 - ../../base
+- ucp-account.yaml
 
 namespace: talos-system
 
@@ -18,5 +19,97 @@ secretGenerator:
   literals:
   - database-url=postgresql://talos:talos@postgres:5432/talos
 
-# Image tags set by CI or manually via:
-# kustomize edit set image talos-gateway=talos-gateway:<sha>
+patches:
+- path: ingress-config.yaml
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-ai-gateway
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: ai-gateway
+            command:
+            - uvicorn
+            - app.main:app
+            - --host=0.0.0.0
+            - --port=8001
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-aiops
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: aiops
+            command:
+            - uvicorn
+            - src.main:app
+            - --host=0.0.0.0
+            - --port=8004
+            livenessProbe:
+              httpGet:
+                path: /health
+                port: 8004
+            readinessProbe:
+              httpGet:
+                path: /health
+                port: 8004
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-chat-agent
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: chat-agent
+            command:
+            - uvicorn
+            - src.main:app
+            - --host=0.0.0.0
+            - --port=8090
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-ingress
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: envoy
+            readinessProbe:
+              httpGet:
+                path: /health/ready
+                port: 8080
+                scheme: HTTP
+            livenessProbe:
+              httpGet: null
+              tcpSocket:
+                port: 8080
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-dashboard
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: dashboard
+            env:
+            - name: TALOS_GATEWAY_URL
+              value: http://talos-ai-gateway:8001
+            - name: TALOS_CHAT_URL
+              value: http://talos-chat-agent:8090
