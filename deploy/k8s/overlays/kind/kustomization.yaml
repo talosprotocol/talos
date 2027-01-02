@@ -3,6 +3,7 @@ kind: Kustomization
 
 resources:
 - ../../base
+- ucp-account.yaml
 
 namespace: talos-system
 
@@ -19,6 +20,7 @@ secretGenerator:
   - database-url=postgresql://talos:talos@postgres:5432/talos
 
 patches:
+- path: ingress-config.yaml
 - patch: |-
     apiVersion: apps/v1
     kind: Deployment
@@ -75,3 +77,39 @@ patches:
             - src.main:app
             - --host=0.0.0.0
             - --port=8090
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-ingress
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: envoy
+            readinessProbe:
+              httpGet:
+                path: /health/ready
+                port: 8080
+                scheme: HTTP
+            livenessProbe:
+              httpGet: null
+              tcpSocket:
+                port: 8080
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: talos-dashboard
+      namespace: talos-system
+    spec:
+      template:
+        spec:
+          containers:
+          - name: dashboard
+            env:
+            - name: TALOS_GATEWAY_URL
+              value: http://talos-ai-gateway:8001
+            - name: TALOS_CHAT_URL
+              value: http://talos-chat-agent:8090
